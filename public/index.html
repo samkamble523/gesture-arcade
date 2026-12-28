@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Gesture Arcade — Hand Gesture Games powered by Python &amp; MediaPipe</title>
+  <meta name="description" content="Play real-time hand gesture arcade games powered by Python, FastAPI, and MediaPipe hand tracking. Play with your webcam or mouse/keyboard.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="Gesture Arcade Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M8 13V6.5a1.5 1.5 0 1 1 3 0V11m0-6a1.5 1.5 0 1 1 3 0v6m0-4.5a1.5 1.5 0 1 1 3 0v6m0-3.5a1.5 1.5 0 1 1 3 0v5c0 4.418-3.134 7-7 7s-6.5-2.4-6.5-6v-2.5a1.5 1.5 0 1 1 3 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="19" cy="5.5" r="2.2" fill="var(--accent-amber)"/>
+          </svg>
+        </span>
+        <span class="brand-name">Gesture Arcade</span>
+      </a>
+
+      <nav class="header-actions" aria-label="Arcade controls">
+        <button id="btn-camera" type="button" class="btn btn-camera" aria-pressed="false">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="camera-btn-label">Enable Camera</span>
+        </button>
+        <button id="btn-sound" type="button" class="btn btn-ghost" aria-label="Toggle sound effects" aria-pressed="true">
+          <svg id="sound-icon-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="sound-icon-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button id="btn-leaderboard" type="button" class="btn btn-ghost" command="show-modal" commandfor="leaderboard-dialog">
+          Scores
+        </button>
+        <button id="btn-help" type="button" class="btn btn-ghost" command="show-modal" commandfor="help-dialog">
+          Guide
+        </button>
+        <button id="btn-theme" type="button" class="btn btn-ghost" aria-label="Toggle color theme" title="Switch light/dark theme">
+          <span aria-hidden="true" id="theme-icon">◐</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="intro-row">
+      <div class="intro-copy">
+        <h1>Play with your hands.</h1>
+        <p class="subtitle">Three fast arcade games driven by MediaPipe hand landmarks and a Python FastAPI engine — with instant mouse and keyboard fallback.</p>
+      </div>
+      <div class="telemetry-strip" aria-label="Active tracking status">
+        <div class="telemetry-item">
+          <span class="telemetry-label">Input</span>
+          <span id="hud-input-mode" class="telemetry-value">Mouse / Keys</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Gesture</span>
+          <span id="hud-gesture" class="telemetry-value mono">—</span>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">API</span>
+          <span id="hud-api-status" class="telemetry-value mono">Connecting</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="game-selector" role="tablist" aria-label="Choose a game">
+      <button type="button" role="tab" id="tab-sky_slicer" class="game-tab active" aria-selected="true" data-game="sky_slicer">
+        <span class="tab-accent" style="--tab-color: var(--accent-teal)" aria-hidden="true"></span>
+        <span class="tab-title">Sky Slicer</span>
+        <span class="tab-meta">Point &amp; slice plasma orbs</span>
+      </button>
+      <button type="button" role="tab" id="tab-rps_arena" class="game-tab" aria-selected="false" data-game="rps_arena">
+        <span class="tab-accent" style="--tab-color: var(--accent-amber)" aria-hidden="true"></span>
+        <span class="tab-title">Gesture RPS Arena</span>
+        <span class="tab-meta">Fist · Palm · Peace vs AI</span>
+      </button>
+      <button type="button" role="tab" id="tab-aero_paddle" class="game-tab" aria-selected="false" data-game="aero_paddle">
+        <span class="tab-accent" style="--tab-color: var(--accent-sky)" aria-hidden="true"></span>
+        <span class="tab-title">Aero Paddle</span>
+        <span class="tab-meta">Palm glide &amp; pinch dash</span>
+      </button>
+    </section>
+
+    <section class="stage-wrapper" aria-label="Game stage">
+      <div id="stage-frame" class="stage-frame">
+        <canvas id="game-canvas" width="1280" height="720" aria-label="Interactive gesture game canvas"></canvas>
+
+        <!-- Hidden video source for MediaPipe + optional PiP preview -->
+        <div id="camera-pip" class="camera-pip" hidden>
+          <video id="webcam-video" autoplay playsinline muted width="320" height="240"></video>
+          <span id="pip-label" class="pip-label mono">TRACKING</span>
+        </div>
+
+        <!-- In-stage compact HUD -->
+        <div class="stage-hud-top">
+          <div class="hud-counters">
+            <div class="hud-pill">
+              <span class="hud-label">SCORE</span>
+              <span id="hud-score" class="hud-num mono">0</span>
+            </div>
+            <div class="hud-pill">
+              <span class="hud-label">COMBO</span>
+              <span id="hud-combo" class="hud-num mono">1×</span>
+            </div>
+            <div class="hud-pill">
+              <span class="hud-label">LIVES</span>
+              <span id="hud-lives" class="hud-num mono">3</span>
+            </div>
+          </div>
+          <div class="hud-controls">
+            <button id="btn-pause" type="button" class="stage-btn" hidden>Pause</button>
+            <button id="btn-restart" type="button" class="stage-btn" hidden>Restart</button>
+            <button id="btn-pip-toggle" type="button" class="stage-btn" hidden aria-pressed="true">Hide Cam</button>
+          </div>
+        </div>
+
+        <!-- RPS Interactive Controls Bar (only visible during RPS Arena) -->
+        <div id="rps-controls" class="rps-controls" hidden>
+          <button type="button" class="rps-btn" data-move="rock">
+            <span class="rps-key mono">1</span>
+            <span class="rps-name">Rock</span>
+            <span class="rps-gesture">Fist</span>
+          </button>
+          <button type="button" class="rps-btn" data-move="paper">
+            <span class="rps-key mono">2</span>
+            <span class="rps-name">Paper</span>
+            <span class="rps-gesture">Open Palm</span>
+          </button>
+          <button type="button" class="rps-btn" data-move="scissors">
+            <span class="rps-key mono">3</span>
+            <span class="rps-name">Scissors</span>
+            <span class="rps-gesture">Peace</span>
+          </button>
+        </div>
+
+        <!-- Start / Pause / Game Over Overlay -->
+        <div id="stage-overlay" class="stage-overlay">
+          <div class="overlay-card">
+            <h2 id="overlay-title">Sky Slicer</h2>
+            <p id="overlay-desc">Sweep your index finger across ascending plasma orbs to build chain combos while dodging dark hazard cores.</p>
+
+            <div id="overlay-stats" class="overlay-stats" hidden>
+              <div>
+                <span class="stat-label">Final Score</span>
+                <span id="final-score" class="stat-val mono">0</span>
+              </div>
+              <div>
+                <span class="stat-label">Best Combo</span>
+                <span id="final-combo" class="stat-val mono">0</span>
+              </div>
+            </div>
+
+            <form id="score-submit-form" class="score-submit-form" hidden>
+              <label for="player-name-input" class="sr-only">Player name</label>
+              <input id="player-name-input" type="text" maxlength="20" placeholder="Enter initials or name" autocomplete="nickname">
+              <button type="submit" class="btn btn-primary" id="btn-save-score">Save Score</button>
+            </form>
+            <p id="score-submit-status" class="submit-status" role="status" hidden></p>
+
+            <div class="overlay-buttons">
+              <button id="btn-play" type="button" class="btn btn-primary btn-lg">Start Game</button>
+              <button id="btn-overlay-camera" type="button" class="btn btn-secondary btn-lg">Use Webcam</button>
+            </div>
+            <p id="camera-status-msg" class="camera-hint"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gesture Mapping Strip -->
+      <div class="gesture-bar" aria-label="Gesture controls for selected game">
+        <div class="gesture-info">
+          <span class="gesture-bar-label">Primary gesture:</span>
+          <strong id="gesture-primary">Point / Index Trail</strong>
+        </div>
+        <div class="gesture-info">
+          <span class="gesture-bar-label">Fallback:</span>
+          <span id="gesture-fallback">Mouse or touch drag</span>
+        </div>
+        <div class="gesture-info">
+          <span class="gesture-bar-label">Python verifier:</span>
+          <button id="btn-verify-python" type="button" class="link-btn">Inspect API classifier</button>
+        </div>
+      </div>
+      <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      <div id="api-inspector" class="api-inspector" hidden>
+        <div class="inspector-head">
+          <span class="mono">POST /api/gestures/classify</span>
+          <button id="btn-close-inspector" type="button" class="stage-btn">Close</button>
+        </div>
+        <pre id="inspector-output" class="mono">{}</pre>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Built with Python, FastAPI, MediaPipe Hand Landmarker &amp; HTML5 Canvas. Run locally with OpenCV via <code>python -m gesture_games.desktop</code>.</p>
+    </footer>
+  </main>
+
+  <!-- Native Modal Dialog: Guide -->
+  <dialog id="help-dialog" closedby="any" aria-labelledby="help-dialog-title">
+    <div class="dialog-header">
+      <h1 id="help-dialog-title">How to Play</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost" aria-label="Close guide" autofocus>Close</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <section class="guide-section">
+        <h2>Webcam Hand Gestures</h2>
+        <ul class="guide-list">
+          <li><strong>Sky Slicer:</strong> Hold up your <strong>index finger (Point)</strong> or swipe your open hand across orbs. Avoid dark red hazard cores.</li>
+          <li><strong>Gesture RPS Arena:</strong> Show <strong>Fist</strong> (Rock), <strong>Open Palm</strong> (Paper), or <strong>Peace</strong> (Scissors). Hold briefly to lock in against the adaptive Python AI.</li>
+          <li><strong>Aero Paddle:</strong> Glide your <strong>hand left and right</strong> to steer the paddle. <strong>Pinch</strong> thumb &amp; index finger to widen/boost your deflector.</li>
+        </ul>
+      </section>
+      <section class="guide-section">
+        <h2>Local Python + OpenCV Mode</h2>
+        <p>Prefer running natively in Python with OpenCV? Clone the repo and launch:</p>
+        <pre class="code-block"><code>pip install -r requirements-desktop.txt
+python -m gesture_games.desktop</code></pre>
+      </section>
+      <section class="guide-section">
+        <h2>Privacy</h2>
+        <p>All webcam frames are processed locally inside your browser via MediaPipe WebAssembly. Video is never uploaded or recorded.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Leaderboard -->
+  <dialog id="leaderboard-dialog" closedby="any" aria-labelledby="lb-dialog-title">
+    <div class="dialog-header">
+      <h1 id="lb-dialog-title">Leaderboard</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost" aria-label="Close leaderboard" autofocus>Close</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <div class="lb-filters" role="group" aria-label="Filter scores by game">
+        <button type="button" class="lb-filter active" data-lb-game="sky_slicer">Sky Slicer</button>
+        <button type="button" class="lb-filter" data-lb-game="rps_arena">RPS Arena</button>
+        <button type="button" class="lb-filter" data-lb-game="aero_paddle">Aero Paddle</button>
+      </div>
+      <div class="table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th>Score</th>
+              <th>Combo</th>
+              <th>Mode</th>
+            </tr>
+          </thead>
+          <tbody id="lb-tbody">
+            <tr><td colspan="5" class="lb-empty">Loading scores…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
